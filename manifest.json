@@ -1,0 +1,22 @@
+{
+  "name": "Nantucket Red Tickets",
+  "short_name": "Red Tickets",
+  "description": "Track your tickets and instantly check called winning numbers.",
+  "start_url": "/red-tickets/",
+  "scope": "/red-tickets/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#b91c1c",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
