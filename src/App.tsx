@@ -471,6 +471,9 @@ export default function App() {
           My Tickets
         </button>
       </nav>
+      <footer className="py-4 text-center text-xs text-slate-400">
+        © {new Date().getFullYear()} Built by Denis Shubin
+      </footer>
     </div>
   )
 }

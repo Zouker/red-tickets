@@ -3,6 +3,7 @@
   "name": "red-tickets",
   "private": true,
   "version": "0.0.0",
+  "author": "Denis Shubin",
   "type": "module",
   "scripts": {
     "dev": "vite",
