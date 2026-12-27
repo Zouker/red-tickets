@@ -195,7 +195,7 @@ export default function App() {
       </header>
 
       {/* Main content */}
-      <main className="flex-1 w-full max-w-md mx-auto p-4 pb-24">
+      <main className="flex-1 w-full max-w-md mx-auto p-4 pb-24 flex flex-col">
         {activeTab === 'check' && (
           <div className="space-y-4">
             <form
@@ -451,29 +451,31 @@ export default function App() {
       </main>
 
       {/* Bottom Tab Bar */}
-      <nav className="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 flex">
-        <button
-          onClick={() => setActiveTab('check')}
-          className={`flex-1 py-2.5 flex flex-col items-center gap-0.5 text-xs font-semibold ${
-            activeTab === 'check' ? 'text-red-700' : 'text-slate-500'
-          }`}
-        >
-          <Search className="w-5 h-5" />
-          Check
-        </button>
-        <button
-          onClick={() => setActiveTab('tickets')}
-          className={`flex-1 py-2.5 flex flex-col items-center gap-0.5 text-xs font-semibold ${
-            activeTab === 'tickets' ? 'text-red-700' : 'text-slate-500'
-          }`}
-        >
-          <Ticket className="w-5 h-5" />
-          My Tickets
-        </button>
-      </nav>
-      <footer className="py-4 text-center text-xs text-slate-400">
-        © {new Date().getFullYear()} Built by Denis Shubin
-      </footer>
+      <div className="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200">
+        <nav className="flex">
+          <button
+            onClick={() => setActiveTab('check')}
+            className={`flex-1 py-2.5 flex flex-col items-center gap-0.5 text-xs font-semibold ${
+              activeTab === 'check' ? 'text-red-700' : 'text-slate-500'
+            }`}
+          >
+            <Search className="w-5 h-5" />
+            Check
+          </button>
+          <button
+            onClick={() => setActiveTab('tickets')}
+            className={`flex-1 py-2.5 flex flex-col items-center gap-0.5 text-xs font-semibold ${
+              activeTab === 'tickets' ? 'text-red-700' : 'text-slate-500'
+            }`}
+          >
+            <Ticket className="w-5 h-5" />
+            My Tickets
+          </button>
+        </nav>
+        <footer className="pb-2 pt-0.5 text-center text-[10px] text-slate-400">
+          © {new Date().getFullYear()} Denis Shubin
+        </footer>
+      </div>
     </div>
   )
 }
