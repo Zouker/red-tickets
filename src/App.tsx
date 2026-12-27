@@ -181,6 +181,52 @@ export default function App() {
     }
   }
 
+  const [installPrompt, setInstallPrompt] = useState<any>(null)
+  const [isInstalled, setIsInstalled] = useState(false)
+
+  const isIos =
+    typeof navigator !== 'undefined' &&
+    /iphone|ipad|ipod/i.test(navigator.userAgent)
+
+  useEffect(() => {
+    const standalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (navigator as any).standalone === true
+
+    if (standalone) {
+      setIsInstalled(true)
+      return
+    }
+
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault()
+      setInstallPrompt(e)
+    }
+
+    const onInstalled = () => {
+      setIsInstalled(true)
+      setInstallPrompt(null)
+    }
+
+    window.addEventListener('beforeinstallprompt', onBeforeInstall)
+    window.addEventListener('appinstalled', onInstalled)
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall)
+      window.removeEventListener('appinstalled', onInstalled)
+    }
+  }, [])
+
+  const handleInstallClick = async () => {
+    if (!installPrompt) return
+    installPrompt.prompt()
+    const { outcome } = await installPrompt.userChoice
+    if (outcome === 'accepted') {
+      setInstallPrompt(null)
+      setIsInstalled(true)
+    }
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
       {/* Header */}
@@ -196,6 +242,22 @@ export default function App() {
 
       {/* Main content */}
       <main className="flex-1 w-full max-w-md mx-auto p-4 pb-24 flex flex-col">
+        {!isInstalled && installPrompt && (
+          <button
+            type="button"
+            onClick={handleInstallClick}
+            className="w-full mb-4 bg-red-700 hover:bg-red-800 text-white font-semibold py-2.5 px-4 rounded-xl shadow-sm transition"
+          >
+            Install App
+          </button>
+        )}
+        {!isInstalled && !installPrompt && isIos && (
+          <div className="mb-4 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-600 shadow-sm">
+            To install on iPhone: tap{' '}
+            <span className="font-semibold">Share</span> →{' '}
+            <span className="font-semibold">Add to Home Screen</span>.
+          </div>
+        )}
         {activeTab === 'check' && (
           <div className="space-y-4">
             <form
