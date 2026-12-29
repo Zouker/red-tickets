@@ -26,7 +26,61 @@ const STORAGE_KEYS = {
   history: 'red_tickets_history_v1',
 } as const
 
+const MAX_RANGE_SIZE = 5000
+
 const normalizeTicket = (raw: string): string => raw.replace(/\D/g, '')
+
+function expandBulkTickets(raw: string): {
+  tickets: string[]
+  skippedLargeRanges: number
+} {
+  const tickets: string[] = []
+  let skippedLargeRanges = 0
+
+  // Убираем заголовок вроде "Red tickets" и маркеры списков, делим по строкам
+  const lines = raw
+    .replace(/red\s*tickets?/gi, ' ')
+    .replace(/[•⁃*]/g, ' ')
+    .split(/\r?\n/)
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim()
+    if (!line) continue
+
+    // Внутри строки могут быть фрагменты через ; или , (например "412321, 412322" или "1034793 - 1034878")
+    const parts = line.split(/[;,]+/)
+
+    for (const rawPart of parts) {
+      const part = rawPart.trim()
+      if (!part) continue
+
+      const rangeMatch = part.match(/^(\d+)\s*[-–—]\s*(\d+)$/)
+      if (rangeMatch) {
+        const a = parseInt(rangeMatch[1], 10)
+        const b = parseInt(rangeMatch[2], 10)
+        const start = Math.min(a, b)
+        const end = Math.max(a, b)
+
+        if (end - start > MAX_RANGE_SIZE) {
+          skippedLargeRanges += 1
+          continue
+        }
+
+        for (let i = start; i <= end; i += 1) {
+          tickets.push(String(i))
+        }
+        continue
+      }
+
+      const nums = part.match(/\d+/g)
+      if (nums) {
+        tickets.push(...nums)
+      }
+    }
+  }
+
+  return { tickets, skippedLargeRanges }
+}
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<Tab>('check')
@@ -79,13 +133,13 @@ export default function App() {
 
   const showNotice = (msg: string) => {
     setStatusMessage(msg)
-    setTimeout(() => setStatusMessage(''), 2500)
+    setTimeout(() => setStatusMessage(''), 3500)
   }
 
-  const addUniqueTickets = (rawList: string[]) => {
+  const addUniqueTickets = (rawList: string[], extraNotice?: string) => {
     const cleaned = rawList.map(normalizeTicket).filter(Boolean)
     if (cleaned.length === 0) {
-      showNotice('Enter at least one valid ticket number.')
+      showNotice(extraNotice || 'Enter at least one valid ticket number.')
       return
     }
 
@@ -99,13 +153,18 @@ export default function App() {
     })
 
     if (added === 0) {
-      showNotice('All entered numbers are already saved.')
+      showNotice(
+        extraNotice
+          ? `No new tickets added. ${extraNotice}`
+          : 'All entered numbers are already saved.',
+      )
       return
     }
 
     const sorted = Array.from(existing).sort((a, b) => Number(a) - Number(b))
     setMyTickets(sorted)
-    showNotice(`Added ${added} new ticket${added === 1 ? '' : 's'}.`)
+    const baseMsg = `Added ${added} new ticket${added === 1 ? '' : 's'}.`
+    showNotice(extraNotice ? `${baseMsg} ${extraNotice}` : baseMsg)
   }
 
   const handleAddTickets = (e: React.FormEvent) => {
@@ -120,8 +179,10 @@ export default function App() {
         showNotice('Invalid range. Make sure End >= Start.')
         return
       }
-      if (end - start > 5000) {
-        showNotice('Please add up to 5,000 tickets at a time.')
+      if (end - start > MAX_RANGE_SIZE) {
+        showNotice(
+          `Please add up to ${MAX_RANGE_SIZE.toLocaleString()} tickets at a time.`,
+        )
         return
       }
       const generated: string[] = []
@@ -132,7 +193,12 @@ export default function App() {
       setRangeStart('')
       setRangeEnd('')
     } else {
-      addUniqueTickets(bulkInput.split(/[\s,;]+/))
+      const { tickets, skippedLargeRanges } = expandBulkTickets(bulkInput)
+      const notice =
+        skippedLargeRanges > 0
+          ? `Skipped ${skippedLargeRanges} range(s) over ${MAX_RANGE_SIZE.toLocaleString()} tickets.`
+          : undefined
+      addUniqueTickets(tickets, notice)
       setBulkInput('')
     }
   }
@@ -241,7 +307,7 @@ export default function App() {
       </header>
 
       {/* Main content */}
-      <main className="flex-1 w-full max-w-md mx-auto p-4 pb-24 flex flex-col">
+      <main className="flex-1 w-full max-w-md mx-auto p-4 pb-28 flex flex-col">
         {!isInstalled && installPrompt && (
           <button
             type="button"
@@ -438,8 +504,8 @@ export default function App() {
                 <textarea
                   value={bulkInput}
                   onChange={(e) => setBulkInput(e.target.value)}
-                  rows={3}
-                  placeholder="Paste numbers separated by spaces, commas, or new lines"
+                  rows={4}
+                  placeholder="Paste numbers or ranges, e.g. 1034793 - 1034878, 412321, 433380"
                   className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-600"
                 />
               )}
@@ -513,7 +579,10 @@ export default function App() {
       </main>
 
       {/* Bottom Tab Bar */}
-      <div className="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200">
+      <div
+        className="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+      >
         <nav className="flex">
           <button
             onClick={() => setActiveTab('check')}
